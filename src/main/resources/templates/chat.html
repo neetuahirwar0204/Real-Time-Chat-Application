@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Real-Time Chat Application</title>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2/dist/stomp.min.js"></script>
+</head>
+<body>
+    <h1>Real-Time Chat</h1>
+    
+
+    <div>
+        <input type="text" id="sender" placeholder="Your name">
+        <input type="text" id="message" placeholder="Type message">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+
+    <ul id="chat"></ul>
+
+    <script>
+        var socket = new SockJS('/chat');
+        var stompClient = Stomp.over(socket);
+
+        stompClient.connect({}, function (frame) {
+            console.log('Connected: ' + frame);
+            stompClient.subscribe('/topic/messages', function (messageOutput) {
+                var message = JSON.parse(messageOutput.body);
+                var response = "<li><b>" + message.sender + ":</b> " + message.content + "</li>";
+                document.getElementById("chat").innerHTML += response;
+            });
+        });
+
+        function sendMessage() {
+            var sender = document.getElementById("sender").value;
+            var content = document.getElementById("message").value;
+            stompClient.send("/app/sendMessage", {}, JSON.stringify({'sender': sender, 'content': content}));
+        }
+    </script>
+</body>
+</html>
